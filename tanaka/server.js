@@ -5,6 +5,7 @@ const WebSocket = require("ws");
 const EngineManager = require("./engineManager");
 const { listEngines, enginePath } = require("./engineRegistry");
 const { listPlacers, placerPath } = require("./placerRegistry");
+const { listNnues, applyNnue } = require("./nnueRegistry");
 
 const PORT = 8080;
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -113,12 +114,13 @@ wss.on("connection", ws => {
     console.log("画面がつながりました");
 
     // engines フォルダを調べて、エンジンの一覧を画面に知らせる
-    // あわせて placers フォルダの実行ファイルを調べて、配置AIの一覧も知らせる
+    // あわせて placers フォルダの実行ファイル（配置AI）と、nnue フォルダの .nnue ファイル（評価関数）の一覧も知らせる
     async function sendEngineList() {
         engineList = await listEngines();
         send(ws, { type: "engines", list: engineList });
         placerList = listPlacers();
         send(ws, { type: "placers", list: placerList });
+        send(ws, { type: "nnues", list: listNnues() });
     }
 
     let engineList = [];
@@ -137,7 +139,7 @@ wss.on("connection", ws => {
 
         // ---- 対局開始 ----
         // 例: { type: "start",
-        //       sente: { file: "greedy-ai", options: { RandomMove: "true" }, placer: "random.cpp" },
+        //       sente: { file: "greedy-ai", options: { RandomMove: "true" }, placer: "random.cpp", nnue: "66shogiv3.nnue" },
         //       gote:  { file: "fairy-stockfish-mac", options: {} },
         //       sfen: "...",            配置した局面
         //       games: 10,              対局数
@@ -168,15 +170,20 @@ wss.on("connection", ws => {
             const placerA = placementMode === "ai" ? findPlacer(data.sente.placer) : null;
             const placerB = placementMode === "ai" ? findPlacer(data.gote.placer) : null;
 
-            // 名前：配置AIを使うときは「エンジン名（配置: random.cpp）」
-            const label = (name, placer) => placementMode === "ai"
-                ? `${name}（配置: ${placer ? placer.file : "ランダム"}）`
-                : name;
+            // 評価関数（nnue フォルダの .nnue）：選んだものを EvalFile などのオプションに足す
+            //   data.sente.nnue："" ならエンジンの設定のまま、"__classical__" なら NNUE を使わない
+            const nnueA = applyNnue(firstInfo, data.sente.nnue, data.sente.options || {});
+            const nnueB = applyNnue(secondInfo, data.gote.nnue, data.gote.options || {});
+
+            // 名前：「エンジン名［評価関数: 66shogiv3.nnue］（配置: random）」
+            const label = (name, nnue, placer) => name
+                + (nnue.label ? `［評価関数: ${nnue.label}］` : "")
+                + (placementMode === "ai" ? `（配置: ${placer ? placer.file : "ランダム"}）` : "");
 
             // 1局目の先手を A、後手を B と呼ぶ（先後を入れ替えても、どちらのエンジンか分かるように）
             const players = {
-                A: { name: label(firstInfo.name, placerA), path: enginePath(firstInfo.file), options: data.sente.options || {} },
-                B: { name: label(secondInfo.name, placerB), path: enginePath(secondInfo.file), options: data.gote.options || {} },
+                A: { name: label(firstInfo.name, nnueA, placerA), path: enginePath(firstInfo.file), options: nnueA.options },
+                B: { name: label(secondInfo.name, nnueB, placerB), path: enginePath(secondInfo.file), options: nnueB.options },
             };
 
             const games = Math.min(Math.max(Number(data.games) || 1, 1), 1000);

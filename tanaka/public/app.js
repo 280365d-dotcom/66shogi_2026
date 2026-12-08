@@ -15,6 +15,8 @@ const senteSelect = document.getElementById("sente-engine");
 const goteSelect = document.getElementById("gote-engine");
 const sentePlacerSelect = document.getElementById("sente-placer");
 const gotePlacerSelect = document.getElementById("gote-placer");
+const senteNnueSelect = document.getElementById("sente-nnue");
+const goteNnueSelect = document.getElementById("gote-nnue");
 const senteOptions = document.getElementById("sente-options");
 const goteOptions = document.getElementById("gote-options");
 const refreshButton = document.getElementById("refresh-button");
@@ -56,7 +58,8 @@ let evaluations = { sente: "？", gote: "？" };
 let engineList = [];
 
 // 画面に出さないオプション（66将棋の設定やファイルの場所など、GUI が自動で決めるもの）
-const HIDDEN_OPTIONS = ["VariantPath", "USI_Variant", "Debug_Log_File", "SyzygyPath"];
+//   EvalFile・Use_NNUE は「評価関数」のメニューで選ぶので、ここには出さない
+const HIDDEN_OPTIONS = ["VariantPath", "USI_Variant", "Debug_Log_File", "SyzygyPath", "EvalFile", "Use_NNUE", "Use NNUE"];
 
 // =========================
 // エンジンのオプション
@@ -256,6 +259,33 @@ ws.onmessage = e => {
         draw();
     }
 
+    // 評価関数（nnue フォルダの .nnue）の一覧 → メニューを作る
+    if (data.type === "nnues") {
+        for (const select of [senteNnueSelect, goteNnueSelect]) {
+            const before = select.value;
+            select.innerHTML = "";
+
+            // 特別な選択肢（サーバーの nnueRegistry.js と同じ値）
+            for (const [value, text] of [["", "エンジンの設定のまま"], ["__classical__", "使わない（クラシカル）"]]) {
+                const option = document.createElement("option");
+                option.value = value;
+                option.textContent = text;
+                select.appendChild(option);
+            }
+
+            // .nnue ファイル（新しいものが上。更新した日もつける）
+            for (const nnue of data.list) {
+                const option = document.createElement("option");
+                option.value = nnue.file;
+                const date = new Date(nnue.mtimeMs);
+                option.textContent = `${nnue.file}（${date.getMonth() + 1}/${date.getDate()}）`;
+                select.appendChild(option);
+            }
+
+            if ([...select.options].some(o => o.value === before)) select.value = before;
+        }
+    }
+
     // 1局が始まった → その局の開始局面から盤を作る
     if (data.type === "started") {
         mode = "playing";
@@ -382,8 +412,8 @@ resetButton.addEventListener("click", () => {
 startButton.addEventListener("click", () => {
     send({
         type: "start",
-        sente: { file: senteSelect.value, options: readOptions(senteOptions), placer: sentePlacerSelect.value },
-        gote: { file: goteSelect.value, options: readOptions(goteOptions), placer: gotePlacerSelect.value },
+        sente: { file: senteSelect.value, options: readOptions(senteOptions), placer: sentePlacerSelect.value, nnue: senteNnueSelect.value },
+        gote: { file: goteSelect.value, options: readOptions(goteOptions), placer: gotePlacerSelect.value, nnue: goteNnueSelect.value },
         sfen: placement.board.toSfen(),   // 配置した局面から対局する
         games: Number(gamesInput.value),
         swap: swapInput.checked,

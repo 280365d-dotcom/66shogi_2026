@@ -30,7 +30,9 @@ class Engine {
                 //   例: info string NNUE evaluation using 66shogi.nnue enabled
                 //       info string classical evaluation enabled
                 if (line.startsWith("info string NNUE evaluation using")) {
-                    this.evaluation = "NNUE（" + line.split(" ")[5] + "）";
+                    // ファイルの場所（nnue/66shogiv3.nnue など）から、ファイル名だけを取り出す
+                    const file = line.replace("info string NNUE evaluation using ", "").replace(/ enabled$/, "");
+                    this.evaluation = "NNUE（" + file.split(/[\\/]/).pop() + "）";
                 } else if (line.startsWith("info string classical evaluation")) {
                     this.evaluation = "クラシカル";
                 }
