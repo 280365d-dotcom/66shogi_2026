@@ -1,9 +1,11 @@
 const EventEmitter = require("events");
+const path = require("path");
 const Engine = require("./engine");
 
 // 66将棋を動かすために、どのエンジンにも必ず送る設定
 const VARIANT_OPTIONS = {
-    VariantPath: "66shogi.ini",
+    // server.js と同じフォルダの 66shogi.ini（どのフォルダから node を起動しても見つかるように）
+    VariantPath: path.join(__dirname, "66shogi.ini"),
     USI_Variant: "66shogi",
 };
 
