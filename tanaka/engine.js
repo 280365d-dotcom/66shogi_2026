@@ -14,7 +14,10 @@ class Engine {
 
     // 実行プログラム（process）の起動
     start() {
-        this.process = spawn(this.path);
+        // エンジンは必ずこの GUI のフォルダで起動する
+        //   66shogi.ini や nnue/… を短い名前で渡せるので、どこから node を起動しても、
+        //   フォルダの場所に日本語が入っていても（Windows の fairy-stockfish は日本語の場所を開けない）読める
+        this.process = spawn(this.path, [], { cwd: __dirname });
 
         this.process.stdout.on("data", (data) => {
             // 届いた分を溜めて、改行までそろった行だけ処理する

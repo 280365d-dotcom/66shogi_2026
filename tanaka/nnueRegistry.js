@@ -26,9 +26,11 @@ function listNnues() {
         .sort((a, b) => b.mtimeMs - a.mtimeMs);
 }
 
-// "66shogiv3.nnue" → その .nnue ファイルの場所（nnue フォルダの外は使わせない）
+// "66shogiv3.nnue" → エンジンに渡す .nnue ファイルの場所（nnue フォルダの外は使わせない）
+//   エンジンは GUI のフォルダで起動するので、"nnue/66shogiv3.nnue" のように GUI のフォルダからの場所で渡す
+//   （フォルダの場所に日本語が入っていても、Windows の fairy-stockfish が読めるように）
 function nnuePath(file) {
-    return path.join(NNUE_DIR, path.basename(String(file)));
+    return "nnue/" + path.basename(String(file));
 }
 
 // 画面で選んだ評価関数を、エンジンのオプションに足す
