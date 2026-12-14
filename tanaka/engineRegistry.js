@@ -70,7 +70,10 @@ async function listEngines() {
 
     let files = [];
     try {
-        files = fs.readdirSync(ENGINE_DIR).filter(f => !f.startsWith("."));
+        files = fs.readdirSync(ENGINE_DIR)
+            .filter(f => !f.startsWith("."))
+            // Windows は .exe だけを調べる（.py などを起動しようとすると、サーバーごと止まるため）
+            .filter(f => process.platform !== "win32" || f.toLowerCase().endsWith(".exe"));
     } catch {
         return [];   // engines フォルダがない
     }
